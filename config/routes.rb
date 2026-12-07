@@ -15,7 +15,9 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :habits, only: [ :index, :new, :create, :destroy ]
+  resources :habits, only: [ :index, :new, :create, :destroy, :edit, :update ] do
+    resources :habit_logs, only: [ :create ]
+  end
 
   get "s/:token", to: "public_notes#show", as: :public_note
   patch "s/:token", to: "public_notes#update"

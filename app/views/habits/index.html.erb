@@ -11,16 +11,48 @@
           <summary class="note-summary">
             <div class="note-card-header">
               <span class="note-icon">🌱</span>
-              <span class="note-date"><%= habit.frequency.presence || "Каждый день" %></span>
+              <!-- Текст с днями убран -->
+              <span class="note-date"></span>
             </div>
             <h3 class="note-title"><%= habit.name %></h3>
           </summary>
           
           <div class="note-expanded-content">
             <p class="note-excerpt-full"><%= habit.description.presence || "Описание пока не добавлено." %></p>
+
+            <!-- Мини-календарь за 7 дней с цветовой индикацией -->
+            <div style="display: flex; gap: 6px; margin: 16px 0;">
+              <% habit.last_7_days.each do |day| %>
+                <% is_completed = day[:completed] %>
+                <% is_scheduled = habit.day_selected?(day[:date]) %>
+                
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                  <div style="width: 24px; height: 24px; border-radius: 50%; 
+                    <%= if is_completed
+                          'background: var(--color-primary); border: 1px solid var(--color-primary-dark);'
+                        elsif is_scheduled
+                          'background: #fffafa; border: 2px dashed var(--color-primary);'
+                        else
+                          'background: #f3e4e7; border: 1px solid #eadbdd; opacity: 0.5;'
+                        end %>">
+                  </div>
+                  <span style="font-size: 10px; color: var(--color-text-soft);"><%= day[:date].strftime("%a") %></span>
+                </div>
+              <% end %>
+            </div>
+
             <div class="note-card-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
               <span class="note-tag">Привычка</span>
-              <div style="display: flex; gap: 10px; align-items: center;">
+              
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <% if habit.completed_today? %>
+                  <%= button_to "✓ Выполнено", habit_habit_logs_path(habit), method: :post, class: "button", style: "padding: 4px 10px; font-size: 12px; background: var(--color-primary-dark);", form: { data: { turbo_confirm: "Снять отметку на сегодня?" } } %>
+                <% else %>
+                  <%= button_to "Выполнить ♡", habit_habit_logs_path(habit), method: :post, class: "button", style: "padding: 4px 10px; font-size: 12px;" %>
+                <% end %>
+
+                <%= link_to "✏️", edit_habit_path(habit), class: "button button-secondary", style: "padding: 4px 8px; font-size: 12px; text-decoration: none;" %>
+
                 <%= button_to "🗑", habit_path(habit), method: :delete, class: "delete-btn", form: { data: { turbo_confirm: "Удалить привычку?" } } %>
               </div>
             </div>
@@ -34,5 +66,7 @@
     </div>
   <% end %>
 
-  <p style="margin-top: 30px;"><%= link_to "← На главную", root_path, style: "color: var(--color-primary-dark); font-weight: bold; text-decoration: none;" %></p>
+  <div style="margin-top: 30px;">
+    <%= link_to "← На главную", root_path, style: "color: #c998a1; font-weight: bold; text-decoration: none;" %>
+  </div>
 </div>

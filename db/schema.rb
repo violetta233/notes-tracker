@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_205716) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_214251) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -39,8 +39,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_205716) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "habit_logs", force: :cascade do |t|
+    t.date "completed_on"
+    t.datetime "created_at", null: false
+    t.integer "habit_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["habit_id"], name: "index_habit_logs_on_habit_id"
+  end
+
   create_table "habits", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.string "days"
     t.text "description"
     t.string "frequency"
     t.string "name", null: false
@@ -91,6 +100,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_205716) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "habit_logs", "habits"
   add_foreign_key "habits", "users"
   add_foreign_key "note_collaborators", "notes"
   add_foreign_key "note_collaborators", "users"

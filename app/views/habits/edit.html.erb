@@ -1,0 +1,87 @@
+<div class="auth-page">
+  <div class="flower flower-one">✿</div>
+  <div class="flower flower-two">❀</div>
+  <div class="flower flower-three">✿</div>
+
+  <section class="card auth-card">
+    <div class="auth-decoration">🌱</div>
+
+    <h1>Редактировать привычку</h1>
+
+    <p class="auth-subtitle">
+      Обнови цель или измени частоту
+    </p>
+
+    <% if @habit.errors.any? %>
+      <div class="error-message">
+        <strong>Проверь данные:</strong>
+        <ul>
+          <% @habit.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with model: @habit, class: "auth-form", id: "habit-form" do |form| %>
+      <div class="form-field">
+        <%= form.label :name, "Название привычки" %>
+        <%= form.text_field :name, placeholder: "Например: Пить воду" %>
+      </div>
+
+      <!-- КРУЖОЧКИ ДЛЯ ВЫБОРА ДНЕЙ НЕДЕЛИ -->
+      <div class="form-field">
+        <label style="display: block; margin-bottom: 8px; color: var(--color-text); font-size: 14px; font-weight: 600;">Дни недели</label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <% ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].each_with_index do |day_name, index| %>
+            <% day_number = index + 1 %>
+            <label style="cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+              <%= check_box_tag "habit[days][]", day_number, @habit.selected_day?(day_number), id: "day_#{day_number}", style: "display: none;", class: "day-checkbox" %>
+              
+              <div class="day-circle" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--color-border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--color-text-soft); transition: 0.2s ease; background: #fffafa;">
+                <%= day_name %>
+              </div>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <%= form.label :description, "Описание (необязательно)" %>
+        <%= form.text_area :description, placeholder: "Зачем тебе эта привычка?" %>
+      </div>
+
+      <%= form.submit "Сохранить изменения ♡", class: "button auth-button" %>
+    <% end %>
+
+    <p class="auth-footer">
+      <%= link_to "← Назад", habits_path %>
+    </p>
+  </section>
+</div>
+
+<!-- СКРИПТ ДЛЯ ПОДСВЕТКИ КРУЖОЧКОВ -->
+<script>
+  document.addEventListener("turbo:load", () => {
+    const checkboxes = document.querySelectorAll('.day-checkbox');
+    
+    const updateCircle = (checkbox) => {
+      const circle = checkbox.nextElementSibling;
+      if (checkbox.checked) {
+        circle.style.background = 'var(--color-primary)';
+        circle.style.color = 'white';
+        circle.style.borderColor = 'var(--color-primary-dark)';
+      } else {
+        circle.style.background = '#fffafa';
+        circle.style.color = 'var(--color-text-soft)';
+        circle.style.borderColor = 'var(--color-border)';
+      }
+    };
+
+    checkboxes.forEach(updateCircle);
+
+    checkboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', () => updateCircle(checkbox));
+    });
+  });
+</script>
