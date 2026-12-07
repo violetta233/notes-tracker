@@ -13,10 +13,8 @@
             <span class="note-date" style="color: #b09c9f; font-size: 13px;"><%= note.created_at.strftime("%d.%m.%Y") %></span>
             
             <div style="display: flex; gap: 6px; align-items: center;">
-              <!-- Кнопка Редактировать -->
               <%= link_to "✏️", edit_note_path(note), class: "button button-secondary", style: "padding: 4px 8px; font-size: 12px; text-decoration: none;" %>
 
-              <!-- Кнопка Поделиться -->
               <button type="button" class="button share-btn" 
                       data-url="<%= public_note_url(note.share_token) %>" 
                       data-title="<%= note.title %>"
@@ -24,23 +22,43 @@
                 Поделиться
               </button>
 
-              <!-- Кнопка Удалить (только для автора) -->
               <% if note.user == current_user %>
                 <%= button_to "🗑", note_path(note), method: :delete, class: "delete-btn", form: { data: { turbo_confirm: "Удалить заметку?" }, style: "display: inline;" }, style: "background: none; border: none; cursor: pointer; font-size: 16px;" %>
               <% end %>
             </div>
           </div>
 
-          <!-- Пометка, если заметка совместная -->
-          <% if note.user != current_user %>
+          <% if note.collaborators.any? %>
             <div style="font-size: 11px; color: var(--color-primary-dark); font-weight: bold; margin-bottom: -5px;">
-              Совместная заметка (автор: <%= note.user.name %>)
+              <% if note.user == current_user %>
+                Совместная заметка (вы автор)
+              <% else %>
+                Совместная заметка (автор: <%= note.user.name %>)
+              <% end %>
             </div>
           <% end %>
 
           <h3 class="note-title" style="margin: 0;"><%= note.title %></h3>
           <p class="note-excerpt-full" style="margin: 0; color: var(--color-text-soft); white-space: pre-line;"><%= note.body %></p>
           
+          <!-- БЛОК С ФАЙЛАМИ -->
+          <% if note.files.attached? %>
+            <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+              <% note.files.each do |file| %>
+                <% if file.image? %>
+                  <%= link_to url_for(file), target: "_blank" do %>
+                    <%= image_tag file.variant(resize_to_limit: [100, 100]), style: "border-radius: 8px; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.1);" %>
+                  <% end %>
+                <% else %>
+                  <div style="background: #f8edef; padding: 6px 10px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                    📄 <%= link_to file.filename.to_s.truncate(15), url_for(file), target: "_blank", style: "color: var(--color-text); text-decoration: none; font-weight: 600;" %>
+                  </div>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+          <!-- КОНЕЦ БЛОКА С ФАЙЛАМИ -->
+
           <div class="note-tag" style="margin-top: auto; align-self: flex-start; background: #f8edef; color: #9b777e; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;">
             <%= note.tag.presence || "Без тега" %>
           </div>
@@ -53,5 +71,7 @@
     </div>
   <% end %>
 
-  <p style="margin-top: 30px;"><%= link_to "← На главную", root_path, style: "color: var(--color-primary-dark); font-weight: bold; text-decoration: none;" %></p>
+  <div style="margin-top: 30px;">
+    <%= link_to "← На главную", root_path, style: "color: #c998a1; font-weight: bold; text-decoration: none;" %>
+  </div>
 </div>

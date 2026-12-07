@@ -3,8 +3,9 @@ class User < ApplicationRecord
   has_many :notes, dependent: :destroy
   has_many :habits, dependent: :destroy
 
-  has_many :note_shares, dependent: :destroy
-  has_many :shared_notes, through: :note_shares, source: :note
+  # связи для соавторства
+  has_many :note_collaborators, dependent: :destroy
+  has_many :collaborated_notes, through: :note_collaborators, source: :note
 
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true

@@ -3,6 +3,13 @@ class Note < ApplicationRecord
   belongs_to :source_note, class_name: "Note", optional: true
   has_many :copies, class_name: "Note", foreign_key: "source_note_id", dependent: :nullify
 
+  # Связи для соавторов (многие-ко-многим)
+  has_many :note_collaborators, dependent: :destroy
+  has_many :collaborators, through: :note_collaborators, source: :user
+
+  # Прикрепленные файлы
+  has_many_attached :files
+
   before_create :generate_share_token
 
   validates :title, presence: true, length: { maximum: 100 }
@@ -11,9 +18,11 @@ class Note < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc) }
 
-  # Заметки, доступные пользователю (свои + те, где он в списке соавторов)
+  # Заметки, доступные пользователю (свои + где он соавтор)
   scope :available_to, ->(user) {
-    where("user_id = :id OR collaborator_ids LIKE :pattern", id: user.id, pattern: "%#{user.id}%")
+    left_joins(:note_collaborators)
+      .where("notes.user_id = :user_id OR note_collaborators.user_id = :user_id", user_id: user.id)
+      .distinct
   }
 
   def shared?
@@ -28,22 +37,14 @@ class Note < ApplicationRecord
     update!(share_token: nil)
   end
 
-  # Добавляем пользователя в соавторы
   def add_collaborator(user)
-    current_ids = collaborator_ids.present? ? collaborator_ids.split(",").map(&:to_i) : []
-    unless current_ids.include?(user.id)
-      current_ids << user.id
-      update!(collaborator_ids: current_ids.join(","))
-    end
+    collaborators << user unless collaborators.include?(user) || user == self.user
   end
 
-  # Проверка прав на редактирование
   def can_be_edited_by?(user)
     return true if user == self.user
     return true if shared_editing?
-
-    current_ids = collaborator_ids.present? ? collaborator_ids.split(",").map(&:to_i) : []
-    current_ids.include?(user.id)
+    collaborators.include?(user)
   end
 
   private

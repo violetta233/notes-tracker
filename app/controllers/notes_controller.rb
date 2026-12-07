@@ -3,7 +3,6 @@ class NotesController < ApplicationController
   before_action :set_note, only: [ :destroy, :share, :revoke, :edit, :update ]
 
   def index
-    # Показываем свои заметки И те, где мы в соавторах
     @notes = Note.available_to(current_user).order(created_at: :desc)
   end
 
@@ -24,19 +23,42 @@ class NotesController < ApplicationController
   end
 
   def update
-    if @note.update(note_params)
+    # --- ОТЛАДКА (смотри в терминале) ---
+    puts "=== УДАЛЕНИЕ: параметры remove_files: #{params[:note][:remove_files].inspect} ==="
+
+    # 1. Удаляем файлы, если они есть в параметрах
+    if params[:note][:remove_files].present?
+      # Перебираем все прикрепленные файлы
+      @note.files.each do |file|
+        # Если signed_id файла есть в списке на удаление
+        if params[:note][:remove_files].include?(file.signed_id)
+          file.purge # Мгновенное удаление
+        end
+      end
+    end
+
+    # 2. Обновляем текстовые поля (без файлов)
+    @note.assign_attributes(note_params_without_files)
+
+    # 3. Прикрепляем новые файлы (если выбраны)
+    if params[:note][:files].present?
+      @note.files.attach(params[:note][:files])
+    end
+
+    # 4. Сохраняем
+    if @note.save
       redirect_to notes_path, notice: "Заметка обновлена!"
     else
       render :edit, status: :unprocessable_entity
     end
   end
 
-    def destroy
+  def destroy
     if @note.user == current_user
       @note.destroy
       redirect_back fallback_location: root_path, notice: "Заметка удалена!"
     else
-      redirect_back fallback_location: root_path, alert: "Удалять заметку может только автор."
+      redirect_back fallback_location: root_path, alert: "Удалять заметку может только её автор."
     end
   end
 
@@ -56,7 +78,13 @@ class NotesController < ApplicationController
     @note = Note.available_to(current_user).find(params[:id])
   end
 
+  # Для создания (разрешаем файлы)
   def note_params
+    params.require(:note).permit(:title, :tag, :body, :shared_editing, files: [])
+  end
+
+  # Для обновления (без файлов, чтобы не перезаписать)
+  def note_params_without_files
     params.require(:note).permit(:title, :tag, :body, :shared_editing)
   end
 end

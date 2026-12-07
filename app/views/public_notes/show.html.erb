@@ -5,7 +5,6 @@
 
   <section class="card auth-card" style="width: 640px; max-width: 100%; text-align: left; padding-bottom: 24px;">
     
-    <!-- Приписка сверху: с кем поделились -->
     <% if @shared_with_name %>
       <div style="background: #f8edef; border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; font-size: 14px; color: #9b777e;">
         <strong>Совместно с:</strong> <%= @shared_with_name %>
@@ -40,7 +39,6 @@
           <%= form.text_area :body %>
         </div>
 
-        <!-- ВЫБОР ДЕЙСТВИЯ -->
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
           <% if is_author || @note.shared_editing? %>
             <%= form.submit "Обновить оригинал ♡", class: "button", style: "width: 100%;", name: "commit", value: "Обновить оригинал" %>
@@ -52,13 +50,31 @@
         </div>
       <% end %>
     <% else %>
-      <!-- Гости: только чтение -->
       <h1 style="margin: 8px 0 16px; font-size: 28px; color: var(--color-text);">
         <%= @note.title %>
       </h1>
       <p style="color: var(--color-text-soft); font-size: 16px; line-height: 1.7; white-space: pre-line;">
         <%= @note.body %>
       </p>
+
+      <!-- ВЫВОД ФАЙЛОВ ДЛЯ ГОСТЕЙ -->
+      <% if @note.files.attached? %>
+        <div style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px;">
+          <% @note.files.each do |file| %>
+            <% if file.image? %>
+              <%= link_to url_for(file), target: "_blank" do %>
+                <%= image_tag file.variant(resize_to_limit: [150, 150]), style: "border-radius: 8px;" %>
+              <% end %>
+            <% else %>
+              <div style="background: #f8edef; padding: 6px 10px; border-radius: 8px; font-size: 12px;">
+                📄 <%= link_to file.filename.to_s, url_for(file), target: "_blank", style: "color: var(--color-text);" %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <!-- КОНЕЦ ВЫВОДА ФАЙЛОВ -->
+
       <% if @note.tag.present? %>
         <div class="note-preview-footer" style="margin-top: 24px; border-top: 1px solid var(--color-border); padding-top: 16px;">
           <span class="note-tag"><%= @note.tag %></span>
@@ -74,7 +90,6 @@
       Поделился пользователь <%= @note.user.name %>
     </p>
 
-    <!-- Кнопка возврата на главную -->
     <div style="margin-top: 24px; text-align: center; border-top: 1px solid var(--color-border); padding-top: 20px;">
       <%= link_to "← Вернуться на главную", root_path, class: "button button-secondary", style: "text-decoration: none; font-size: 14px; padding: 10px 20px;" %>
     </div>

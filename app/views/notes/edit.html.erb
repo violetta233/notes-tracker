@@ -23,7 +23,7 @@
       </div>
     <% end %>
 
-    <%= form_with model: @note, class: "auth-form" do |form| %>
+    <%= form_with model: @note, class: "auth-form", id: "note-form" do |form| %>
       <div class="form-field">
         <%= form.label :title, "Заголовок" %>
         <%= form.text_field :title, placeholder: "Например: Идеи для проекта" %>
@@ -39,6 +39,45 @@
         <%= form.text_area :body, placeholder: "Начни писать..." %>
       </div>
 
+      <!-- ===== ЗАГРУЗКА НОВЫХ ФАЙЛОВ ===== -->
+      <div class="form-field">
+        <%= form.label :files, "Прикрепить новые файлы" %>
+        
+        <%= form.file_field :files, multiple: true, id: "new-files-input", accept: "*/*", style: "display: none;" %>
+
+        <label for="new-files-input" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #fffafa; border: 2px dashed var(--color-primary); border-radius: 14px; cursor: pointer; transition: 0.2s ease; text-align: center;" onmouseover="this.style.background='#fdf5f3';" onmouseout="this.style.background='#fffafa';">
+          <div style="font-size: 32px; margin-bottom: 8px;">📎</div>
+          <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-dark);">Нажмите, чтобы добавить файл</div>
+          <div style="font-size: 12px; color: var(--color-text-soft); margin-top: 4px;">Можно добавлять по одному или сразу несколько</div>
+        </label>
+
+        <div id="queued-files-container"></div>
+        <div id="queued-files-list" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;"></div>
+      </div>
+
+      <!-- ===== УЖЕ ПРИКРЕПЛЕННЫЕ ФАЙЛЫ ===== -->
+      <% if @note.files.attached? %>
+        <div style="margin-bottom: 24px; background: #fdf5f3; padding: 16px; border-radius: 14px; border: 1px solid var(--color-border);">
+          <div style="font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--color-text);">Уже прикрепленные файлы:</div>
+          <div id="attached-files-list" style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <% @note.files.each do |file| %>
+              <div class="attached-file-pill" id="file-pill-<%= file.id %>" style="display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--color-border); padding: 6px 12px; border-radius: 20px;">
+                <span style="font-size: 14px;"><%= file.image? ? "🖼️" : "📄" %></span>
+                <span style="font-size: 12px; color: var(--color-text); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  <%= file.filename %>
+                </span>
+                
+                <button type="button" onclick="removeAttachedFile('<%= file.id %>', '<%= file.signed_id %>')" style="cursor: pointer; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #fdf5f3; color: #9b5f67; border: none; font-weight: bold; font-size: 12px; transition: 0.2s;" onmouseover="this.style.background='#e57373'; this.style.color='white';" onmouseout="this.style.background='#fdf5f3'; this.style.color='#9b5f67';" title="Удалить файл">
+                  ✕
+                </button>
+              </div>
+            <% end %>
+          </div>
+          <div id="remove-files-container"></div>
+        </div>
+      <% end %>
+
+      <!-- ГАЛОЧКА СОВМЕСТНОГО РЕДАКТИРОВАНИЯ -->
       <div class="form-field" style="display: flex; align-items: flex-start; gap: 12px; background: #fffafa; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-input); margin-bottom: 24px;">
         <%= form.check_box :shared_editing, style: "margin-top: 3px; width: 18px; height: 18px; accent-color: var(--color-primary); cursor: pointer;" %>
         
@@ -58,3 +97,54 @@
     </p>
   </section>
 </div>
+
+<!-- ===== СКРИПТ ===== -->
+<script>
+  document.addEventListener("turbo:load", () => {
+    // 1. Логика накопления новых файлов
+    const input = document.getElementById("new-files-input");
+    const container = document.getElementById("queued-files-container");
+    const list = document.getElementById("queued-files-list");
+
+    if (input) {
+      input.addEventListener("change", (e) => {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+
+        files.forEach(file => {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+
+          const newInput = document.createElement("input");
+          newInput.type = "file";
+          newInput.name = "note[files][]";
+          newInput.style.display = "none";
+          newInput.files = dt.files;
+          container.appendChild(newInput);
+
+          const pill = document.createElement("div");
+          pill.style.cssText = "display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--color-primary); padding: 6px 12px; border-radius: 20px; font-size: 12px; color: var(--color-text);";
+          pill.innerHTML = `📄 ${file.name}`;
+          list.appendChild(pill);
+        });
+
+        input.value = "";
+      });
+    }
+
+    // 2. Функция удаления прикрепленного файла
+    window.removeAttachedFile = function(fileId, signedId) {
+      const pill = document.getElementById('file-pill-' + fileId);
+      if (pill) pill.remove();
+
+      const removeContainer = document.getElementById('remove-files-container');
+      if (removeContainer) {
+        const hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = 'note[remove_files][]';
+        hiddenInput.value = signedId;
+        removeContainer.appendChild(hiddenInput);
+      }
+    };
+  });
+</script>

@@ -39,6 +39,24 @@
         <%= form.text_area :body, placeholder: "Начни писать..." %>
       </div>
 
+      <!-- ===== КРАСИВОЕ ПОЛЕ ДЛЯ ФАЙЛОВ (ЛЮБЫЕ ФОРМАТЫ, НЕСКОЛЬКО ШТУК) ===== -->
+      <div class="form-field">
+        <%= form.label :files, "Прикрепить файлы или фото" %>
+        
+        <label for="note_files" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #fffafa; border: 2px dashed var(--color-primary); border-radius: 14px; cursor: pointer; transition: 0.2s ease; text-align: center;" onmouseover="this.style.background='#fdf5f3'; this.style.borderColor='var(--color-primary-dark)';" onmouseout="this.style.background='#fffafa'; this.style.borderColor='var(--color-primary)';">
+          <div style="font-size: 32px; margin-bottom: 8px;">📎</div>
+          <div style="font-size: 14px; font-weight: 600; color: var(--color-primary-dark);">Нажмите, чтобы выбрать файлы</div>
+          <div style="font-size: 12px; color: var(--color-text-soft); margin-top: 4px;">Можно прикрепить несколько фото, PDF, документов (любые форматы)</div>
+          
+          <!-- accept: "*/*" разрешает выбирать файлы любых форматов -->
+          <%= form.file_field :files, multiple: true, name: "note[files][]", accept: "*/*", id: "note_files", style: "display: none;", onchange: "document.getElementById('file-names').textContent = Array.from(this.files).map(f => f.name).join(', ');" %>
+        </label>
+        
+        <div id="file-names" style="margin-top: 8px; font-size: 12px; color: var(--color-primary-dark); font-weight: 600;"></div>
+      </div>
+      <!-- =================================================================== -->
+
+      <!-- ГАЛОЧКА СОВМЕСТНОГО РЕДАКТИРОВАНИЯ -->
       <div class="form-field" style="display: flex; align-items: flex-start; gap: 12px; background: #fffafa; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-input); margin-bottom: 24px;">
         <%= form.check_box :shared_editing, style: "margin-top: 3px; width: 18px; height: 18px; accent-color: var(--color-primary); cursor: pointer;" %>
         
